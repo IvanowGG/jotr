@@ -230,3 +230,53 @@ fn invalid_notebook_is_rejected() {
         .failure()
         .stderr(predicate::str::contains("invalid notebook"));
 }
+
+#[test]
+fn append_adds_lines() {
+    let dir = seeded();
+    jotr(&dir)
+        .args(["append", "groceries", "-m", "- [ ] coffee"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("appended to home/groceries"));
+    jotr(&dir)
+        .args(["append", "groceries", "-m", "-"])
+        .write_stdin("- [ ] tea\n")
+        .assert()
+        .success();
+    let text = fs::read_to_string(dir.path().join("home/groceries.md")).unwrap();
+    assert!(
+        text.ends_with("#shopping\n- [ ] coffee\n- [ ] tea\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn daily_note_is_created_and_logged() {
+    let dir = tempfile::tempdir().unwrap();
+    jotr(&dir)
+        .args(["daily", "--date", "2026-12-01", "-m", "shipped the release"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("logged in journal/2026-12-01"));
+    jotr(&dir)
+        .args(["daily", "--date", "2026-12-01", "-m", "wrote the changelog"])
+        .assert()
+        .success();
+    let path = dir.path().join("journal/2026-12-01.md");
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains("title: 2026-12-01 Tuesday"), "{text}");
+    assert!(text.contains("tags: [journal]"));
+    assert_eq!(text.matches(" shipped the release").count(), 1);
+    assert!(text.trim_end().ends_with("wrote the changelog"));
+    jotr(&dir)
+        .args(["daily", "--date", "2026-12-01", "--path"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("2026-12-01.md"));
+    jotr(&dir)
+        .args(["list", "-t", "journal"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("2026-12-01 Tuesday"));
+}
