@@ -20,7 +20,8 @@
   Syncthing or Dropbox, edit it with anything.
 - **TUI** (ratatui + crossterm): notebook sidebar, note list, highlighted markdown preview, live **fuzzy search**,
   **tag filter** popup, create / edit / delete with confirmation, help overlay
-- **Scriptable CLI**: `new`, `list`, `search`, `show`, `edit`, `rm`, `mv`, `tags`, `notebooks`, `path`, with `--json`
+- **Scriptable CLI**: `new`, `list`, `search`, `show`, `edit`, `append`, `daily`, `rm`, `mv`, `tags`, `notebooks`, `path`, with `--json`
+- **Daily journal**: `jotr daily -m "deployed v2"` adds a timestamped entry to today's note
 - **Tags** from a tiny front matter (`tags: [a, b]`) **and** `#hashtags` anywhere in the text (code blocks ignored)
 - **Fuzzy search** over titles, tags and text; title hits rank first; the CLI shows the matching line
 - **Editor hand-off**: `$VISUAL` / `$EDITOR` (falls back to `notepad` on Windows, `vi` elsewhere); the TUI suspends and reloads afterwards
@@ -43,12 +44,12 @@ jotr                      # open the TUI
 extract it and put `jotr` on your `PATH`:
 
 ```bash
-curl -LO https://github.com/IvanowGG/jotr/releases/download/v1.0.0/jotr-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf jotr-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv jotr-v1.0.0-x86_64-unknown-linux-musl/jotr /usr/local/bin/
+curl -LO https://github.com/IvanowGG/jotr/releases/download/v1.1.0/jotr-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf jotr-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+sudo mv jotr-v1.1.0-x86_64-unknown-linux-musl/jotr /usr/local/bin/
 ```
 
-On Windows, unzip `jotr-v1.0.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
+On Windows, unzip `jotr-v1.1.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
 
 **With cargo** (Rust 1.89+):
 
@@ -103,6 +104,9 @@ jotr mv groceries archive
 jotr rm groceries            # asks first; --yes to skip
 jotr tags                    # tag counts
 jotr notebooks --json
+jotr append groceries -m "- [ ] coffee"                # add a line to a note
+jotr daily -m "standup: finished the importer"         # journal/2026-12-01.md gets "- 09:30 standup: ..."
+jotr daily                                              # open today's note in $EDITOR
 ```
 
 <img src="docs/screenshots/cli.png" alt="jotr list, search and show" width="640">

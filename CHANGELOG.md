@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- `jotr daily`: today's journal note (`journal/YYYY-MM-DD.md`, tagged `journal`); `-m` logs a timestamped entry,
+  without it the note opens in `$EDITOR`; `--date` for other days, `--path` to print the file.
+- `jotr append <note> -m TEXT` (or `-m -` for stdin) adds lines to an existing note.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
@@ -18,5 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `$VISUAL` / `$EDITOR` integration; `JOTR_DIR` / `--dir` for the notes folder.
 - Release binaries for Linux (gnu, musl), macOS (x86_64, arm64) and Windows.
 
-[Unreleased]: https://github.com/IvanowGG/jotr/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/IvanowGG/jotr/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/IvanowGG/jotr/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/IvanowGG/jotr/releases/tag/v1.0.0

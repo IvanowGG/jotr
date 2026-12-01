@@ -1,6 +1,6 @@
 [package]
 name = "jotr"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.89"
 description = "A fast terminal notebook: markdown notes as plain files, with a TUI, fuzzy search and tags"
