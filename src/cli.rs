@@ -24,6 +24,8 @@ Examples:
   jotr show sprint-planning              print a note with highlighting
   jotr edit sprint                       open in $EDITOR (unique match is enough)
   jotr tags                              all tags with counts
+  jotr daily -m \"shipped v1.1\"         timestamped entry in today's journal note
+  jotr append groceries -m \"- coffee\"  add a line to an existing note
 
 Notes live in --dir / $JOTR_DIR (default: your data dir + /jotr) as plain .md files;
 sub-folders are notebooks.";
@@ -129,6 +131,26 @@ pub enum Command {
     Notebooks {
         #[arg(long)]
         json: bool,
+    },
+    /// Append text to a note (`-` reads stdin)
+    Append {
+        /// Note id, slug or unique part of the title
+        note: String,
+        /// Text to append; `-` reads stdin
+        #[arg(short, long, allow_hyphen_values = true)]
+        message: String,
+    },
+    /// Today's journal note: append a timestamped entry with -m, otherwise open it in $EDITOR
+    Daily {
+        /// Entry to append as "- HH:MM text"
+        #[arg(short, long, allow_hyphen_values = true)]
+        message: Option<String>,
+        /// Another day (YYYY-MM-DD)
+        #[arg(long, value_name = "DATE")]
+        date: Option<chrono::NaiveDate>,
+        /// Only print the note's path
+        #[arg(long)]
+        path: bool,
     },
     /// Print the notes folder
     Path,
@@ -319,6 +341,31 @@ pub fn run(cli: Cli) -> Result<()> {
                 }
             }
         }
+        Command::Append { note, message } => {
+            let notes = store.load()?;
+            let note = store.find(&notes, &note)?;
+            let text = read_message(&message)?;
+            store.append(note, &text)?;
+            writeln!(out, "{} {}", "appended to".green().bold(), note.id)?;
+        }
+        Command::Daily {
+            message,
+            date,
+            path,
+        } => {
+            let day = date.unwrap_or_else(|| chrono::Local::now().date_naive());
+            let note = store.daily(day)?;
+            if path {
+                writeln!(out, "{}", note.path.display())?;
+            } else if let Some(m) = message {
+                let text = read_message(&m)?;
+                let time = chrono::Local::now().format("%H:%M");
+                store.append(&note, &format!("- {time} {}", text.trim()))?;
+                writeln!(out, "{} {}", "logged in".green().bold(), note.id)?;
+            } else {
+                editor::open(&note.path)?;
+            }
+        }
         Command::Path => writeln!(out, "{}", store.root().display())?,
         Command::Snapshot {
             width,
@@ -340,6 +387,17 @@ pub fn run(cli: Cli) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// `-` reads the text from stdin.
+fn read_message(m: &str) -> Result<String> {
+    if m == "-" {
+        let mut s = String::new();
+        io::stdin().read_to_string(&mut s)?;
+        Ok(s)
+    } else {
+        Ok(m.to_string())
+    }
 }
 
 /// Parses a key script: plain characters plus `<Enter>`, `<Esc>`, `<Tab>`, `<Up>`, `<Down>`, ...

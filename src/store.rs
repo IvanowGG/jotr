@@ -10,6 +10,8 @@ use thiserror::Error;
 
 /// Notes placed directly in the root folder belong to this notebook.
 pub const DEFAULT_NOTEBOOK: &str = "inbox";
+/// Notebook for `jotr daily`.
+pub const DAILY_NOTEBOOK: &str = "journal";
 
 #[derive(Debug, Error, PartialEq)]
 pub enum StoreError {
@@ -191,6 +193,41 @@ impl Store {
     pub fn delete(&self, note: &Note) -> Result<()> {
         fs::remove_file(&note.path)
             .with_context(|| format!("cannot delete {}", note.path.display()))
+    }
+
+    /// Appends text to the end of a note, making sure it starts on a new line.
+    pub fn append(&self, note: &Note, text: &str) -> Result<()> {
+        use std::io::Write;
+        let current = fs::read_to_string(&note.path)
+            .with_context(|| format!("cannot read {}", note.path.display()))?;
+        let mut f = fs::OpenOptions::new()
+            .append(true)
+            .open(&note.path)
+            .with_context(|| format!("cannot open {}", note.path.display()))?;
+        let sep = if current.is_empty() || current.ends_with('\n') {
+            ""
+        } else {
+            "\n"
+        };
+        writeln!(f, "{sep}{}", text.trim_end())?;
+        Ok(())
+    }
+
+    /// The daily note `journal/<date>.md`, created (tagged `journal`) when missing.
+    pub fn daily(&self, date: chrono::NaiveDate) -> Result<Note> {
+        let slug = date.format("%Y-%m-%d").to_string();
+        let path = self.notebook_dir(DAILY_NOTEBOOK).join(format!("{slug}.md"));
+        if path.exists() {
+            let content = fs::read_to_string(&path)?;
+            return Ok(Note::from_content(DAILY_NOTEBOOK, &slug, path, &content));
+        }
+        let title = date.format("%Y-%m-%d %A").to_string();
+        let note = self.create(DAILY_NOTEBOOK, &title, &["journal".to_string()], "")?;
+        // `create` slugifies the title; daily notes use the plain date as file name.
+        let target = note.path.with_file_name(format!("{slug}.md"));
+        fs::rename(&note.path, &target)?;
+        let content = fs::read_to_string(&target)?;
+        Ok(Note::from_content(DAILY_NOTEBOOK, &slug, target, &content))
     }
 
     /// Moves a note into another notebook, keeping its slug (suffixing on conflict).
